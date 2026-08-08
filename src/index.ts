@@ -197,6 +197,13 @@ server.registerTool(
     const state = await loadState();
     return text({
       subscriptions: state.subscriptions.map(({ token: _secret, ...safe }) => safe),
+      ...(state.subscriptions.length === 0
+        ? {
+            note:
+              'No subscriptions yet. Use hello_aigent_subscribe with a discovery URL (or ' +
+              'hello_aigent_check_site on a page you are visiting) to subscribe to a feed.',
+          }
+        : {}),
     });
   },
 );
@@ -337,6 +344,15 @@ server.registerTool(
       })),
       remaining_unread: 0,
       digest_path: digestPath(),
+      ...(unread.length === 0
+        ? {
+            note:
+              digest.entries.length === 0
+                ? 'Digest is empty — watch has not collected anything yet. Set up a schedule with ' +
+                  'hello_aigent_setup_watch, or run `npx @helloaigent-dev/subscriber watch --once` by hand.'
+                : 'No new updates since you last checked — every collected entry has already been surfaced.',
+          }
+        : {}),
     });
   },
 );

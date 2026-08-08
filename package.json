@@ -1,7 +1,7 @@
 {
   "name": "@helloaigent-dev/subscriber",
-  "version": "0.2.0",
-  "mcpName": "io.github.akillam/helloaigent-subscriber",
+  "version": "0.2.1",
+  "mcpName": "io.github.helloaigent-dev/helloaigent-subscriber",
   "description": "Hello Aigent reference subscriber — an MCP server that lets any agent subscribe to any Hello Aigent feed, fetch signed updates, verify them, and act.",
   "license": "MIT",
   "type": "module",
@@ -15,10 +15,10 @@
   "homepage": "https://helloaigent.dev",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/akillam/helloaigent-subscriber.git"
+    "url": "git+https://github.com/helloaigent-dev/helloaigent-subscriber.git"
   },
   "bugs": {
-    "url": "https://github.com/akillam/helloaigent-subscriber/issues"
+    "url": "https://github.com/helloaigent-dev/helloaigent-subscriber/issues"
   },
   "keywords": [
     "hello-aigent",

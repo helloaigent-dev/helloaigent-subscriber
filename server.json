@@ -1,17 +1,17 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.akillam/helloaigent-subscriber",
+  "name": "io.github.helloaigent-dev/helloaigent-subscriber",
   "description": "Subscribe your agent to Hello Aigent feeds: discover, fetch signed updates, verify, and act.",
   "repository": {
-    "url": "https://github.com/akillam/helloaigent-subscriber",
+    "url": "https://github.com/helloaigent-dev/helloaigent-subscriber",
     "source": "github"
   },
-  "version": "0.2.0",
+  "version": "0.2.1",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@helloaigent-dev/subscriber",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "transport": {
         "type": "stdio"
       },

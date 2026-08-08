@@ -123,6 +123,12 @@ export async function runWatch(args: WatchArgs): Promise<void> {
     const summary = await watchPass();
     const line = `[hello-aigent watch] polled=${summary.polled} new=${summary.new_updates} skipped_decayed=${summary.skipped_decayed} pruned=${summary.pruned}`;
     console.error(summary.errors.length ? `${line} errors=${summary.errors.join('; ')}` : line);
+    if (summary.polled === 0 && summary.skipped_decayed === 0 && summary.pruned === 0) {
+      console.error(
+        '[hello-aigent watch] no active subscriptions — subscribe first with hello_aigent_subscribe ' +
+          '(MCP) or by discovering a feed and calling POST /v0/subscribe.',
+      );
+    }
     if (args.exec && summary.new_updates > 0) await runExec(args.exec, summary);
     return summary;
   };
