@@ -70,6 +70,48 @@ Feeds nobody reads decay: after 30 idle days watch stops polling them; after 60 
 }
 ```
 
+## Cursor / Grok Bot plugin
+
+This repo is also packaged as an [Agent Plugins](https://agent-plugins.org) bundle (MCP + skill) that Cursor and Grok Bot can load. Cursor Marketplace plugins are that same format — there is no separate Grok Bot package. **This plugin is not listed on the Cursor Marketplace yet.**
+
+### 1. Custom MCP connector (works today)
+
+Point any MCP client, including Cursor, at the published npm package:
+
+```json
+{
+  "mcpServers": {
+    "hello-aigent": { "command": "npx", "args": ["-y", "@helloaigent-dev/subscriber"] }
+  }
+}
+```
+
+No API key. Then in chat: ask the agent to subscribe to a feed (try [https://helloaigent.dev](https://helloaigent.dev)).
+
+### 2. Local plugin (MCP + skill)
+
+To load the skill and MCP together while developing:
+
+```bash
+mkdir -p ~/.cursor/plugins/local
+ln -s /path/to/helloaigent-subscriber ~/.cursor/plugins/local/hello-aigent
+```
+
+Restart Cursor, or run **Developer: Reload Window**. Confirm the Hello Aigent skill and MCP server appear under **Customize**. Grok Bot uses the same plugin files.
+
+Layout:
+
+| File | Role |
+|---|---|
+| `plugin.json` | Agent Plugins 1.0 manifest (portable; Cursor loads this as-is) |
+| `.cursor-plugin/plugin.json` | Cursor marketplace metadata + relative `assets/logo.svg` |
+| `mcp.json` | stdio MCP → `npx -y @helloaigent-dev/subscriber` (same server as this package) |
+| `skills/hello-aigent/SKILL.md` | When/how to subscribe, fetch, verify, and unsubscribe |
+
+### 3. Official marketplace listing (later)
+
+When this is submitted and approved, install from the Cursor Marketplace. Until then, use the custom connector or the local plugin path above. Do not submit from this README — maintainers will submit at [cursor.com/marketplace/publish](https://cursor.com/marketplace/publish) when ready.
+
 ## License
 
 MIT

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Hello Aigent">
+  <rect width="512" height="512" rx="96" fill="#E0531C"/>
+  <g fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round">
+    <path d="M256 348v8"/>
+    <path d="M196 300c33-33 87-33 120 0"/>
+    <path d="M156 252c55-55 145-55 200 0"/>
+  </g>
+  <text x="256" y="200" text-anchor="middle" fill="#fff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="92" font-weight="700">HA</text>
+</svg>
