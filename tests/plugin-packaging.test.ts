@@ -85,6 +85,9 @@ test('skill frontmatter has name and a when-to-use description', async () => {
   assert.match(fm, /^name:\s*hello-aigent\s*$/m);
   assert.match(fm, /^description:\s*[>|]?\s*$/m);
   assert.match(fm, /Use when/i);
+  assert.match(fm, /https:\/\/example\.com\/\.well-known\/hello-aigent\.json/);
+  assert.doesNotMatch(fm, /https:\/\/\s*\/\.well-known/);
+  assert.doesNotMatch(fm, /<site>/);
   assert.match(skill, /\.well-known\/hello-aigent\.json/);
   assert.match(skill, /helloaigent\.dev/);
   assert.match(skill, /consent/i);
