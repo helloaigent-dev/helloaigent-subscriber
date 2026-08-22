@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Hello Aigent">
-  <rect width="512" height="512" rx="96" fill="#E0531C"/>
-  <g fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round">
-    <path d="M256 348v8"/>
-    <path d="M196 300c33-33 87-33 120 0"/>
-    <path d="M156 252c55-55 145-55 200 0"/>
-  </g>
-  <text x="256" y="200" text-anchor="middle" fill="#fff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="92" font-weight="700">HA</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect x="2" y="2" width="116" height="116" rx="27" fill="#E0531C"/><path d="M16 43V77 M16 60H48 M48 30V90" stroke="#fff" stroke-width="10" fill="none"/><path d="M60 30 L100 60 L60 90 M77.6 43.2V76.8" stroke="rgba(10,10,10,0.35)" stroke-width="10" fill="none"/></svg>

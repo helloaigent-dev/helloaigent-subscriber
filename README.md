@@ -105,6 +105,7 @@ Layout:
 |---|---|
 | `plugin.json` | Agent Plugins 1.0 manifest (portable; Cursor loads this as-is) |
 | `.cursor-plugin/plugin.json` | Cursor marketplace metadata + relative `assets/logo.svg` |
+| `assets/logo.svg` | Official [Hello Aigent favicon](https://helloaigent.dev/favicon.svg): orange `#E0531C` tile, white H, dark chevron A |
 | `mcp.json` | stdio MCP → `npx -y @helloaigent-dev/subscriber` (same server as this package) |
 | `skills/hello-aigent/SKILL.md` | When/how to subscribe, fetch, verify, and unsubscribe |
 

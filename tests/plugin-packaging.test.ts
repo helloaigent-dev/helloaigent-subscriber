@@ -54,6 +54,14 @@ test('.cursor-plugin/plugin.json matches the portable name and relative logo', a
   assert.equal(cursor.logo, 'assets/logo.svg');
   assert.ok(!cursor.logo.startsWith('/') && !cursor.logo.includes('..'));
   assert.ok(existsSync(join(root, cursor.logo)), 'logo file missing');
+  const logo = await readFile(join(root, cursor.logo), 'utf8');
+  assert.match(logo, /viewBox="0 0 120 120"/);
+  assert.match(logo, /fill="#E0531C"/);
+  assert.match(logo, /stroke="#fff"/);
+  assert.match(logo, /M16 43V77 M16 60H48 M48 30V90/);
+  assert.match(logo, /M60 30 L100 60 L60 90 M77\.6 43\.2V76\.8/);
+  assert.match(logo, /stroke="rgba\(10,10,10,0\.35\)"/);
+  assert.doesNotMatch(logo, />HA</);
 });
 
 test('mcp.json is Agent Plugins stdio config for the published npm package', async () => {
