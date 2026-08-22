@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "hello-aigent",
+  "version": "0.2.1",
+  "description": "Subscribe an AI agent to Hello Aigent feeds: discover, fetch signed updates, verify Ed25519 signatures, and act — only with the person's consent. No API key required.",
+  "author": {
+    "name": "Hello Aigent / Adam Killam",
+    "email": "hello@aifriendly.app",
+    "url": "https://helloaigent.dev"
+  },
+  "homepage": "https://helloaigent.dev",
+  "repository": "https://github.com/helloaigent-dev/helloaigent-subscriber",
+  "license": "MIT",
+  "keywords": [
+    "hello-aigent",
+    "mcp",
+    "subscribe",
+    "feed",
+    "ed25519",
+    "agentic-web"
+  ]
+}
