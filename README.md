@@ -9,6 +9,16 @@ npx @helloaigent-dev/subscriber            # MCP server (stdio)
 npx @helloaigent-dev/subscriber watch      # standing watcher (default cadence: daily)
 ```
 
+## WebMCP (browser)
+
+The in-tab on-ramp for [ChatGPT’s built-in browser](https://learn.chatgpt.com/docs/webmcp) and Chrome (`chrome://flags/#enable-webmcp-testing`). The page registers three tools (`hello_aigent_check_feed`, `hello_aigent_subscribe`, `hello_aigent_fetch_updates`) so an agent can use the feed **without installing MCP**. One classic script tag — no build step, no API key.
+
+```html
+<script src="/webmcp/hello-aigent-webmcp.js"></script>
+```
+
+Live demo: [https://helloaigent.dev](https://helloaigent.dev). This repo is the public source. Details, judge test steps, and CORS notes: [webmcp/README.md](webmcp/README.md).
+
 ## Tools
 
 | Tool | What it does |
