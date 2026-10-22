@@ -10,6 +10,7 @@
 //   hello_aigent_digest()               — unread watch digest entries; marks them surfaced
 //   hello_aigent_setup_watch(cadence?)  — standing-schedule recipes for the host platform
 // CLI: `helloaigent-subscriber watch [--every 6h] [--once] [--exec "<cmd>"]`
+//      `helloaigent-subscriber smoke [--discovery <url>]` — dogfood loop, isolated state
 // Every fetched envelope is signature-verified before being surfaced; an
 // envelope that fails verification is returned only under `unverified` with
 // its actions stripped, so it is never actionable.
@@ -34,14 +35,20 @@ import {
 } from './core.js';
 import { loadPolicy, savePolicy, policyPath } from './policy.js';
 import { parseWatchArgs, runWatch } from './watch.js';
+import { parseSmokeArgs, runSmoke } from './smoke.js';
 
-// --- CLI dispatch: `watch` runs the poller; anything else is the MCP server ---
+// --- CLI dispatch: `watch` / `smoke` are CLIs; anything else is the MCP server ---
 if (process.argv[2] === 'watch') {
   await runWatch(parseWatchArgs(process.argv.slice(3)));
   process.exit(0);
 }
+if (process.argv[2] === 'smoke') {
+  const result = await runSmoke(parseSmokeArgs(process.argv.slice(3)));
+  process.stdout.write(result.report + '\n');
+  process.exit(result.exitCode);
+}
 
-const server = new McpServer({ name: 'hello-aigent-subscriber', version: '0.2.0' });
+const server = new McpServer({ name: 'hello-aigent-subscriber', version: '0.2.2' });
 
 const text = (value: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(value, null, 2) }],

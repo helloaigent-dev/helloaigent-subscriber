@@ -31,7 +31,7 @@ Subscribe **only with the principal's consent** — the person (or account) this
 
 - If they said to subscribe to a named site or feed, that is consent for that feed.
 - If you merely found a feed while visiting a site, **tell them** and **ask** before calling `hello_aigent_subscribe`.
-- Do not silently auto-subscribe in chat just because a site has a feed. `hello_aigent_check_site` may subscribe on its own when local policy is `auto_subscribe: on`. Prefer `hello_aigent_check_site` only to **detect** a feed, then subscribe explicitly after they agree — or ask them to set policy if they want automatic subscribe-on-visit.
+- Do not silently auto-subscribe in chat just because a site has a feed. `hello_aigent_check_site` may subscribe on its own when local policy is `auto_subscribe: on`. For read-only detection, GET the site's discovery document first; call subscription tools only after they agree. Ask them to set policy if they want automatic subscribe-on-visit.
 - Unsubscribe is always allowed and is one call. Offer it if they change their mind.
 
 The default principal is a local `user@host` identity until they set a stable one (often an email) in `~/.hello-aigent/policy.json`.
@@ -46,13 +46,13 @@ https://<site>/.well-known/hello-aigent.json
 
 Example (live dogfood feed): [https://helloaigent.dev](https://helloaigent.dev) → `https://helloaigent.dev/.well-known/hello-aigent.json`
 
-If the user names a website, check that discovery URL (or pass any page URL on the site to `hello_aigent_check_site`). If there is no discovery file and no `rel="agent-feed"` link, say the site does not publish a Hello Aigent feed yet.
+If the user names a website, read that discovery URL without calling `hello_aigent_check_site`. If there is no discovery file and no `rel="agent-feed"` link, say the site does not publish a Hello Aigent feed yet.
 
 ## Tools
 
 | Tool | Use it to |
 |---|---|
-| `hello_aigent_check_site` | See whether a site has a feed |
+| `hello_aigent_check_site` | Check a site after consent; may auto-subscribe under local policy |
 | `hello_aigent_subscribe` | Opt in after consent (`discovery_url` is the `.well-known` URL) |
 | `hello_aigent_fetch` | Pull **new** signed updates and verify them |
 | `hello_aigent_list_subscriptions` | Show what this agent already follows (tokens are hidden) |
@@ -73,7 +73,7 @@ If the user names a website, check that discovery URL (or pass any page URL on t
 Confirm, then `hello_aigent_subscribe` with `discovery_url` `https://helloaigent.dev/.well-known/hello-aigent.json`. Then fetch and summarize.
 
 **"Does example.com have a Hello Aigent feed?"**  
-`hello_aigent_check_site` with a URL on that site. Report yes/no. Subscribe only if they ask.
+GET the site's discovery URL. Report yes/no. Do not call `hello_aigent_check_site` just to detect a feed, because it may auto-subscribe. Subscribe only if they ask.
 
 **"What am I subscribed to?" / "Unsubscribe from X."**  
 List, then unsubscribe the matching `subscription_id` after they confirm which one.

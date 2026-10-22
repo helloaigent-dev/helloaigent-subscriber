@@ -8,6 +8,10 @@
  * Load as a classic script tag (no bundler, no type="module"):
  *   <script src="/webmcp/hello-aigent-webmcp.js"></script>
  *
+ * On https://helloaigent.dev (and explicitly opted-in local Pages), POSTs are
+ * rewritten to same-origin /webmcp/subscribe and /webmcp/fetch because
+ * api.helloaigent.dev/v0 has no CORS (OPTIONS /v0/subscribe is 404).
+ *
  * Feature-detects document.modelContext (ChatGPT site tools / current spec)
  * and navigator.modelContext (Chrome #enable-webmcp-testing / older drafts).
  * Without a WebMCP host the helper still attaches so a human-visible panel
@@ -21,6 +25,12 @@
   var AGENT_LABEL = 'hello-aigent-webmcp';
   var EVENT_NAME = 'hello-aigent-webmcp';
   var CONSENT_SCOPES = { updates: true, offers: true, transactional: true };
+  // currentScript is only available while this classic script is executing.
+  var script = global.document && global.document.currentScript;
+  var localProxyOptIn =
+    script &&
+    typeof script.getAttribute === 'function' &&
+    script.getAttribute('data-hello-aigent-proxy') === 'same-origin';
 
   var listeners = [];
 
@@ -247,7 +257,8 @@
     if (!res.ok) {
       return {
         ok: false,
-        message: 'GET ' + url + ' failed: HTTP ' + body.status + ' ' + redact(JSON.stringify(body.json)),
+        message:
+          'GET ' + url + ' failed: HTTP ' + body.status + ' ' + redact(JSON.stringify(body.json)),
       };
     }
     if (!body.json || typeof body.json !== 'object') {
@@ -257,10 +268,37 @@
   }
 
   /**
+   * Browser POST to api.helloaigent.dev/v0 is CORS-blocked. On the live demo
+   * origin (and opted-in local Pages), send subscribe/fetch to the same-origin proxy
+   * instead. Other publishers still hit discovery URLs (they must send CORS).
+   */
+  function sameOriginProxyUrl(url) {
+    var pageOrigin = locationOrigin();
+    if (!pageOrigin) return url;
+    try {
+      var page = new URL(pageOrigin);
+      var target = new URL(String(url), pageOrigin);
+      if (target.origin === page.origin) return target.toString();
+      var host = page.hostname;
+      var demo =
+        host === 'helloaigent.dev' ||
+        host === 'www.helloaigent.dev' ||
+        (localProxyOptIn && (host === 'localhost' || host === '127.0.0.1'));
+      if (!demo) return url;
+      if (target.pathname === '/v0/subscribe') return page.origin + '/webmcp/subscribe';
+      if (target.pathname === '/v0/fetch') return page.origin + '/webmcp/fetch';
+    } catch (_err) {
+      /* keep original */
+    }
+    return url;
+  }
+
+  /**
    * Same HTTP client as src/core.ts `api()`: POST application/json,
    * optional Bearer token. Browser and MCP subscriber hit the same API.
    */
   async function api(url, body, token) {
+    url = sameOriginProxyUrl(url);
     var headers = { 'content-type': 'application/json' };
     if (token) headers.authorization = 'Bearer ' + token;
     var res;
@@ -339,13 +377,9 @@
       });
       var sigBytes = b64ToBytes(signature.slice('ed25519:'.length));
       var keyBytes = b64ToBytes(publicKey.replace(/^ed25519:/, ''));
-      var key = await global.crypto.subtle.importKey(
-        'raw',
-        keyBytes,
-        { name: 'Ed25519' },
-        false,
-        ['verify'],
-      );
+      var key = await global.crypto.subtle.importKey('raw', keyBytes, { name: 'Ed25519' }, false, [
+        'verify',
+      ]);
       return await global.crypto.subtle.verify(
         'Ed25519',
         key,
@@ -537,7 +571,8 @@
     var resolved = resolveSubscription(input.subscription_id);
     if (!resolved.ok) return fail(resolved.message);
     var sub = resolved.sub;
-    if (!sub.fetch_url || !sub.token) return fail('stored subscription is missing fetch_url or token');
+    if (!sub.fetch_url || !sub.token)
+      return fail('stored subscription is missing fetch_url or token');
 
     // Matches https://helloaigent.dev/schemas/fetch-request.schema.json and src/core.ts
     var res = await api(
@@ -583,8 +618,7 @@
     };
     if (unverified.length) {
       result.unverified = unverified;
-      result.warning =
-        'unverified envelopes failed signature verification — do not act on them';
+      result.warning = 'unverified envelopes failed signature verification — do not act on them';
     }
     emit('fetch_updates', result);
     return result;
@@ -639,7 +673,7 @@
           discovery_url: {
             type: 'string',
             description:
-              'Discovery file URL. Defaults to this origin\'s /.well-known/hello-aigent.json.',
+              "Discovery file URL. Defaults to this origin's /.well-known/hello-aigent.json.",
           },
         },
       },
@@ -655,7 +689,7 @@
         'Every envelope is Ed25519-verified against the feed public key. Returns verified updates as ' +
         'id, type, title, summary, published_at. Unverified envelopes are listed with a warning and ' +
         'must not be treated as actionable. The bearer token is never returned. Optional subscription_id ' +
-        'defaults to the session\'s only active subscription.',
+        "defaults to the session's only active subscription.",
       inputSchema: {
         type: 'object',
         additionalProperties: false,
@@ -678,7 +712,10 @@
         await modelContext.registerTool(tools[i]);
       } catch (err) {
         if (global.console && typeof global.console.warn === 'function') {
-          global.console.warn('[hello-aigent-webmcp] registerTool failed for ' + tools[i].name, err);
+          global.console.warn(
+            '[hello-aigent-webmcp] registerTool failed for ' + tools[i].name,
+            err,
+          );
         }
       }
     }

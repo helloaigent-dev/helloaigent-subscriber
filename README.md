@@ -5,19 +5,29 @@ The **Hello Aigent reference subscriber** — an MCP server that lets any agent 
 Plus **watch mode**: a standing poller that collects verified updates into a digest between agent runs.
 
 ```bash
-npx @helloaigent-dev/subscriber            # MCP server (stdio)
-npx @helloaigent-dev/subscriber watch      # standing watcher (default cadence: daily)
+npx -y @helloaigent-dev/subscriber            # MCP server (stdio)
+npx -y @helloaigent-dev/subscriber watch      # standing watcher (default cadence: daily)
+npx -y @helloaigent-dev/subscriber smoke      # dogfood loop against the live feed (isolated state)
 ```
 
-## WebMCP (browser)
+## Try it
 
-The in-tab on-ramp for [ChatGPT’s built-in browser](https://learn.chatgpt.com/docs/webmcp) and Chrome (`chrome://flags/#enable-webmcp-testing`). The page registers three tools (`hello_aigent_check_feed`, `hello_aigent_subscribe`, `hello_aigent_fetch_updates`) so an agent can use the feed **without installing MCP**. One classic script tag — no build step, no API key.
+Walk the live dogfood loop without publisher credentials and without touching `~/.hello-aigent`:
 
-```html
-<script src="/webmcp/hello-aigent-webmcp.js"></script>
+```bash
+npx -y @helloaigent-dev/subscriber smoke
 ```
 
-Live demo: [https://helloaigent.dev](https://helloaigent.dev). This repo is the public source. Details, judge test steps, and CORS notes: [webmcp/README.md](webmcp/README.md).
+That GETs [`https://helloaigent.dev/.well-known/hello-aigent.json`](https://helloaigent.dev/.well-known/hello-aigent.json), subscribes, fetches, and verifies every envelope signature. State is written to a temp directory (`HELLO_AIGENT_STATE` / `HELLO_AIGENT_POLICY` / `HELLO_AIGENT_DIGEST`), so a real profile is never clobbered. The report prints verified vs unverified counts, a copy-paste MCP config, and the next step (gated on `policy.act` — this package does not implement `hello_aigent_act`).
+
+From a git clone:
+
+```bash
+npm i && npm test && npm run build
+node dist/index.js smoke
+```
+
+Then connect the MCP server (config below) and call `hello_aigent_subscribe` with that discovery URL for a standing profile.
 
 ## Tools
 
@@ -34,9 +44,9 @@ Live demo: [https://helloaigent.dev](https://helloaigent.dev). This repo is the 
 ## Watch mode
 
 ```bash
-npx @helloaigent-dev/subscriber watch --once            # one pass (what schedulers call)
-npx @helloaigent-dev/subscriber watch --every 6h        # long-running loop (floor: hourly)
-npx @helloaigent-dev/subscriber watch --once --exec "my-agent-cmd"   # trigger a run on new updates
+npx -y @helloaigent-dev/subscriber watch --once            # one pass (what schedulers call)
+npx -y @helloaigent-dev/subscriber watch --every 6h        # long-running loop (floor: hourly)
+npx -y @helloaigent-dev/subscriber watch --once --exec "my-agent-cmd"   # trigger a run on new updates
 ```
 
 Each pass polls every active subscription, verifies signatures, and appends new updates to the
@@ -70,12 +80,24 @@ Feeds nobody reads decay: after 30 idle days watch stops polling them; after 60 
   `~/.hello-aigent/` (mode 0600). Override with `HELLO_AIGENT_STATE` / `HELLO_AIGENT_POLICY` /
   `HELLO_AIGENT_DIGEST`.
 
+## WebMCP (in-page)
+
+`webmcp/hello-aigent-webmcp.js` is the public source of truth for the **in-page**
+on-ramp used on [helloaigent.dev](https://helloaigent.dev). It is a different
+surface from the stdio MCP server in this package: three tools
+(`hello_aigent_check_feed`, `hello_aigent_subscribe`, `hello_aigent_fetch_updates`)
+register via `document.modelContext.registerTool` when ChatGPT’s browser or
+Chrome (`chrome://flags/#enable-webmcp-testing`) is present. Load it as a
+classic `<script src>` tag (IIFE), not `type="module"`. On helloaigent.dev,
+subscribe/fetch go through a same-origin `/webmcp/*` proxy because the API
+has no CORS. See [`webmcp/README.md`](webmcp/README.md).
+
 ## MCP client config
 
 ```json
 {
   "mcpServers": {
-    "hello-aigent": { "command": "npx", "args": ["@helloaigent-dev/subscriber"] }
+    "hello-aigent": { "command": "npx", "args": ["-y", "@helloaigent-dev/subscriber"] }
   }
 }
 ```

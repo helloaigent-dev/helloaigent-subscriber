@@ -14,11 +14,9 @@ const NAME_MAX = 64;
 
 test('root plugin.json is a closed Agent Plugins 1.0 manifest', async () => {
   const manifest = await readJson('plugin.json');
-  assert.equal(
-    manifest.$schema,
-    'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
-  );
+  assert.equal(manifest.$schema, 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json');
   assert.equal(manifest.name, 'hello-aigent');
+  assert.equal(manifest.version, (await readJson('package.json')).version);
   assert.match(manifest.name, PLUGIN_NAME);
   assert.ok(manifest.name.length <= NAME_MAX);
   assert.equal(manifest.name, manifest.name.toLowerCase());
