@@ -29,11 +29,23 @@ function b64ToBytes(s: string): Uint8Array {
   return Uint8Array.from(Buffer.from(s, 'base64'));
 }
 
-/** Verify a signed envelope against a discovery-file `ed25519:<base64>` public key. */
+export const CONVERSATION_MESSAGE_SIGNING_CONTEXT = 'hello-aigent/conversation-message/v1\n';
+
+/** Verify a signed outbound update envelope against a discovery-file `ed25519:<base64>` public key. */
 export async function verifyEnvelope(
   envelope: Record<string, unknown>,
   publicKey: string,
 ): Promise<boolean> {
+  // Reject non-update objects (e.g. Phase 2 `kind: "conversation_message"`) and
+  // objects missing core update envelope fields (M3 defense-in-depth).
+  if ('kind' in envelope) return false;
+  if (
+    typeof envelope.id !== 'string' ||
+    typeof envelope.feed !== 'string' ||
+    typeof envelope.type !== 'string'
+  ) {
+    return false;
+  }
   const { signature, ...rest } = envelope;
   if (typeof signature !== 'string' || !signature.startsWith('ed25519:')) return false;
   try {
@@ -50,6 +62,43 @@ export async function verifyEnvelope(
       key,
       sigBytes.buffer as ArrayBuffer,
       new TextEncoder().encode(jcsCanonicalize(rest)),
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Verify a domain-separated Ed25519-signed inbound conversation reply
+ * (`kind === "conversation_message"`) against a discovery-file `ed25519:<base64>` public key.
+ */
+export async function verifyConversationMessage(
+  message: Record<string, unknown>,
+  publicKey: string,
+): Promise<boolean> {
+  if (
+    message.kind !== 'conversation_message' ||
+    typeof message.conversation_id !== 'string' ||
+    typeof message.seq !== 'number'
+  ) {
+    return false;
+  }
+  const { signature, ...rest } = message;
+  if (typeof signature !== 'string' || !signature.startsWith('ed25519:')) return false;
+  try {
+    const sigBytes = b64ToBytes(signature.slice('ed25519:'.length));
+    const key = await crypto.subtle.importKey(
+      'raw',
+      b64ToBytes(publicKey.replace(/^ed25519:/, '')).buffer as ArrayBuffer,
+      { name: 'Ed25519' },
+      false,
+      ['verify'],
+    );
+    return await crypto.subtle.verify(
+      'Ed25519',
+      key,
+      sigBytes.buffer as ArrayBuffer,
+      new TextEncoder().encode(CONVERSATION_MESSAGE_SIGNING_CONTEXT + jcsCanonicalize(rest)),
     );
   } catch {
     return false;

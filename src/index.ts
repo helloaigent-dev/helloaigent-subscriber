@@ -48,7 +48,7 @@ if (process.argv[2] === 'smoke') {
   process.exit(result.exitCode);
 }
 
-const server = new McpServer({ name: 'hello-aigent-subscriber', version: '0.2.2' });
+const server = new McpServer({ name: 'hello-aigent-subscriber', version: '0.2.3' });
 
 const text = (value: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(value, null, 2) }],
