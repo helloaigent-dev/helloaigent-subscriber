@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "hello-aigent",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Subscribe an AI agent to Hello Aigent feeds: discover, fetch signed updates, verify Ed25519 signatures, and act \u2014 only with the person's consent. No API key required.",
   "author": {
     "name": "Hello Aigent / Adam Killam",

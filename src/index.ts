@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Hello Aigent reference subscriber — the MCP server that lets any agent
-// subscribe to any Hello Aigent feed plus the doc-17 watch layer.
+// subscribe to any Hello Aigent feed, plus the watch layer.
 // Tools:
 //   hello_aigent_subscribe(discovery_url, feed_id?, principal?, consent_scope?)
 //   hello_aigent_fetch(subscription_id?)
@@ -32,6 +32,8 @@ import {
   fetchUpdates,
   activeSubscriptions,
   unsubscribe as apiUnsubscribe,
+  safeGet,
+  validateSubscriberUrl,
 } from './core.js';
 import { loadPolicy, savePolicy, policyPath } from './policy.js';
 import { parseWatchArgs, runWatch } from './watch.js';
@@ -48,7 +50,7 @@ if (process.argv[2] === 'smoke') {
   process.exit(result.exitCode);
 }
 
-const server = new McpServer({ name: 'hello-aigent-subscriber', version: '0.2.3' });
+const server = new McpServer({ name: 'hello-aigent-subscriber', version: '0.2.4' });
 
 const text = (value: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(value, null, 2) }],
@@ -116,7 +118,7 @@ server.registerTool(
         feed_id ? `feed "${feed_id}" not in discovery file` : 'no feeds in discovery file',
       );
     const policy = await loadPolicy();
-    const res = await subscribeToFeed(feed, discovery_url, {
+    const res = await subscribeToFeed(feed, disc.final_url, {
       principal: principal ?? policy.principal,
       consent_scope: consent_scope ?? 'updates',
       origin: 'explicit',
@@ -156,7 +158,7 @@ server.registerTool(
     const res = await fetchUpdates(sub, max);
     if (!res.ok) return fail(res.message);
 
-    // An explicit fetch is interest — the decay signal (doc 17).
+    // An explicit fetch is interest — the decay signal.
     sub.last_surfaced_at = new Date().toISOString();
     sub.ask_count = (sub.ask_count ?? 0) + 1;
     await upsertSubscription(sub);
@@ -229,26 +231,38 @@ server.registerTool(
     },
   },
   async ({ url }) => {
-    const origin = new URL(url).origin;
+    const checkedUrl = validateSubscriberUrl(url);
+    if (!checkedUrl.ok) return fail(`rejected site URL: ${checkedUrl.message}`);
+    const origin = checkedUrl.url.origin;
     let discoveryUrl = `${origin}/.well-known/hello-aigent.json`;
     let disc = await fetchDiscovery(discoveryUrl);
     if (!disc.ok) {
       // Fall back to a rel="agent-feed" link on the page itself.
-      try {
-        const page = await fetch(url);
-        const html = page.ok ? await page.text() : '';
+      const gotPage = await safeGet(checkedUrl.url.toString(), { maxBytes: 524_288 });
+      if (gotPage.ok && gotPage.okStatus) {
+        const html = gotPage.text;
         const m =
           /<link[^>]+rel=["']agent-feed["'][^>]*href=["']([^"']+)["']/i.exec(html) ??
           /<link[^>]+href=["']([^"']+)["'][^>]*rel=["']agent-feed["']/i.exec(html);
         if (m) {
-          discoveryUrl = new URL(m[1], url).toString();
-          disc = await fetchDiscovery(discoveryUrl);
+          try {
+            const candidate = new URL(m[1], gotPage.finalUrl).toString();
+            const checkedDisc = validateSubscriberUrl(candidate, {
+              allowedOrigins: [origin],
+              requireOriginMatch: true,
+            });
+            if (checkedDisc.ok) {
+              discoveryUrl = checkedDisc.url.toString();
+              disc = await fetchDiscovery(discoveryUrl);
+            }
+          } catch {
+            /* invalid link href */
+          }
         }
-      } catch {
-        /* no page, no feed */
       }
     }
     if (!disc.ok) return text({ hello_aigent: false, checked: origin });
+    discoveryUrl = disc.final_url;
 
     const feeds = disc.discovery.feeds ?? [];
     const feed = feeds[0];
@@ -323,7 +337,7 @@ server.registerTool(
     for (const e of unread) e.surfaced_at = now;
     await saveDigest(digest);
 
-    // Surfacing counts as usage for the entries' feeds (the decay signal, doc 17).
+    // Surfacing counts as usage for the entries' feeds (the decay signal).
     const state = await loadState();
     const touched = new Set(unread.map((e) => e.subscription_id));
     for (const sub of state.subscriptions) {

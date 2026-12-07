@@ -1,6 +1,6 @@
 {
   "name": "@helloaigent-dev/subscriber",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "mcpName": "io.github.helloaigent-dev/helloaigent-subscriber",
   "description": "Hello Aigent reference subscriber — an MCP server that lets any agent subscribe to any Hello Aigent feed, fetch signed updates, verify them, and act.",
   "license": "MIT",

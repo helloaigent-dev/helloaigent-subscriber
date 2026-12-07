@@ -1,10 +1,10 @@
-// Subscriber policy (doc 17): the standing "my agent may…" consent layer.
+// Subscriber policy: the standing "my agent may…" consent layer.
 // Everything automatic by default; the human edits this file (or asks their
 // agent to) for control. Defaults are written to disk on first run so the
 // policy is always visible and editable — never implicit.
+import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { hostname, userInfo } from 'node:os';
 import { statePath } from './state.js';
 
 export interface Policy {
@@ -29,8 +29,9 @@ export function policyPath(): string {
 function defaults(): Policy {
   return {
     version: 1,
-    // Stable per-machine identity until the human sets a real one (e.g. an email).
-    principal: `${userInfo().username}@${hostname()}`,
+    // Stable opaque identity written on first run until the human sets a real one (e.g. an email),
+    // avoiding leaking local OS username/hostname to visited sites.
+    principal: `agent-${randomBytes(8).toString('hex')}`,
     auto_subscribe: 'on',
     watch_cadence: 'daily',
     act: 'safe',
@@ -78,9 +79,9 @@ export function cadenceMs(cadence: string): number {
   return Math.max(ms, HOUR);
 }
 
-// Usage-based decay v1 (doc 17): feeds nobody reads stop being polled, then get
-// pruned. The signal is "anything surfaced to or asked for by the human/agent"
-// — a digest read or an explicit fetch. Thresholds recorded in doc 17's log.
+// Usage-based decay: feeds nobody reads stop being polled, then get pruned.
+// The signal is "anything surfaced to or asked for by the human/agent" — a
+// digest read or an explicit fetch.
 export const DECAY_SKIP_DAYS = 30; // nothing surfaced in 30d → stop polling
 export const DECAY_PRUNE_DAYS = 60; // nothing surfaced in 60d → unsubscribe (noted in digest)
 

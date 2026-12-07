@@ -184,7 +184,7 @@ export async function runSmoke(
         report: `smoke failed: no feeds in discovery file\nIsolated state: ${stateDir}`,
       };
     }
-    const subRes = await loop.subscribeToFeed(feed, args.discovery_url, {
+    const subRes = await loop.subscribeToFeed(feed, disc.final_url ?? args.discovery_url, {
       principal: policy.principal,
       consent_scope: 'updates',
       origin: 'explicit',

@@ -1,7 +1,8 @@
 // Local subscriber state: a user-scoped JSON file holding one
 // record per subscription. Override the location with HELLO_AIGENT_STATE
 // (used by tests; also handy for multiple profiles).
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { homedir } from 'node:os';
 
@@ -21,10 +22,12 @@ export interface StoredSubscription {
   origin?: 'explicit' | 'auto';
   subscribed_at: string;
   revoked_at?: string;
-  /** Usage-based decay (doc 17): last time this feed's updates were surfaced or explicitly fetched. */
+  /** Usage-based decay: last time this feed's updates were surfaced or explicitly fetched. */
   last_surfaced_at?: string;
   /** How many times the human/agent explicitly asked about this feed (bookkeeping for decay). */
   ask_count?: number;
+  /** Consecutive fetches where cursor was held due to signature verification failure (S1). */
+  unverified_hold_count?: number;
 }
 
 interface StateFile {
@@ -35,18 +38,26 @@ export function statePath(): string {
   return process.env.HELLO_AIGENT_STATE ?? join(homedir(), '.hello-aigent', 'subscriptions.json');
 }
 
+async function atomicWriteJson(path: string, value: unknown): Promise<void> {
+  await mkdir(dirname(path), { recursive: true });
+  const tmp = `${path}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
+  await writeFile(tmp, JSON.stringify(value, null, 2) + '\n', { mode: 0o600 });
+  await rename(tmp, path);
+}
+
 export async function loadState(): Promise<StateFile> {
   try {
-    return JSON.parse(await readFile(statePath(), 'utf8')) as StateFile;
+    const parsed = JSON.parse(await readFile(statePath(), 'utf8')) as Partial<StateFile>;
+    return {
+      subscriptions: Array.isArray(parsed?.subscriptions) ? parsed.subscriptions : [],
+    };
   } catch {
     return { subscriptions: [] };
   }
 }
 
 export async function saveState(state: StateFile): Promise<void> {
-  const path = statePath();
-  await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, JSON.stringify(state, null, 2) + '\n', { mode: 0o600 });
+  await atomicWriteJson(statePath(), state);
 }
 
 export async function upsertSubscription(sub: StoredSubscription): Promise<void> {
@@ -57,7 +68,7 @@ export async function upsertSubscription(sub: StoredSubscription): Promise<void>
   await saveState(state);
 }
 
-// --- digest/inbox (doc 17 watch): verified updates land here between agent runs ---
+// --- digest/inbox (watch): verified updates land here between agent runs ---
 
 export interface DigestEntry {
   id: string;
@@ -84,21 +95,34 @@ export function digestPath(): string {
 
 export async function loadDigest(): Promise<DigestFile> {
   try {
-    return JSON.parse(await readFile(digestPath(), 'utf8')) as DigestFile;
+    const parsed = JSON.parse(await readFile(digestPath(), 'utf8')) as Partial<DigestFile>;
+    return { entries: Array.isArray(parsed?.entries) ? parsed.entries : [] };
   } catch {
     return { entries: [] };
   }
 }
 
 export async function saveDigest(digest: DigestFile): Promise<void> {
-  const path = digestPath();
-  await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, JSON.stringify(digest, null, 2) + '\n', { mode: 0o600 });
+  await atomicWriteJson(digestPath(), digest);
 }
 
-export async function appendDigestEntries(entries: DigestEntry[]): Promise<void> {
-  if (!entries.length) return;
+/**
+ * Append entries to the digest, deduplicating by `(subscription_id, id)` so a
+ * held cursor or retried pass never appends duplicates or re-triggers `--exec` (S1).
+ * Returns the number of newly added entries.
+ */
+export async function appendDigestEntries(entries: DigestEntry[]): Promise<number> {
+  if (!entries.length) return 0;
   const digest = await loadDigest();
-  digest.entries.push(...entries);
-  await saveDigest(digest);
+  const seen = new Set(digest.entries.map((e) => `${e.subscription_id}\0${e.id}`));
+  let added = 0;
+  for (const entry of entries) {
+    const key = `${entry.subscription_id}\0${entry.id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    digest.entries.push(entry);
+    added++;
+  }
+  if (added > 0) await saveDigest(digest);
+  return added;
 }
