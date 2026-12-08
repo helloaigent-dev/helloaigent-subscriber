@@ -79,8 +79,10 @@ export async function watchPass(): Promise<PassSummary> {
 
       const feedEntries: DigestEntry[] = [];
       for (const update of res.result.verified) {
+        const updateId = typeof update.id === 'string' ? update.id : undefined;
+        const updateTracked = updateId ? res.result.tracked_actions?.[updateId] : undefined;
         feedEntries.push({
-          id: (update.id as string) ?? `${sub.feed_id}-${res.result.next_cursor}`,
+          id: updateId ?? `${sub.feed_id}-${res.result.next_cursor}`,
           kind: 'update',
           subscription_id: sub.subscription_id,
           feed_id: sub.feed_id,
@@ -88,6 +90,9 @@ export async function watchPass(): Promise<PassSummary> {
           received_at: now,
           surfaced_at: null,
           update,
+          ...(updateTracked && Object.keys(updateTracked).length > 0
+            ? { tracked_actions: updateTracked }
+            : {}),
         });
       }
       if (res.result.skipped_unverified) {

@@ -34,11 +34,11 @@ Then connect the MCP server (config below) and call `hello_aigent_subscribe` wit
 | Tool | What it does |
 |---|---|
 | `hello_aigent_subscribe(discovery_url, feed_id?, principal?, consent_scope?)` | Reads the site's `/.well-known/hello-aigent.json`, subscribes (defaults come from your policy) |
-| `hello_aigent_fetch(subscription_id?, max?)` | Pulls only-new-since updates via the stored cursor; **verifies every envelope signature** |
+| `hello_aigent_fetch(subscription_id?, max?)` | Pulls only-new-since updates via the stored cursor; **verifies every envelope signature**, preserves `audience` (e.g. `subscribers_only` VIP offers), and returns same-origin `tracked_actions` links for GET-openable actions |
 | `hello_aigent_unsubscribe(subscription_id)` | Revokes consent (idempotent) — the one-call undo |
 | `hello_aigent_list_subscriptions()` | Lists stored subscriptions (tokens are never exposed) |
 | `hello_aigent_check_site(url)` | Checks a site you're visiting for a feed; auto-subscribes per your standing policy (`origin: auto`) |
-| `hello_aigent_digest()` | Returns unread digest entries collected by `watch` and marks them surfaced |
+| `hello_aigent_digest()` | Returns unread digest entries collected by `watch` (including `audience` and same-origin `tracked_actions`) and marks them surfaced |
 | `hello_aigent_setup_watch(cadence?)` | Emits ready-to-apply standing-schedule recipes (scheduled task, recurring task, cron) |
 
 ## Watch mode

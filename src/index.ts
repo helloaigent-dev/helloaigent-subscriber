@@ -50,7 +50,7 @@ if (process.argv[2] === 'smoke') {
   process.exit(result.exitCode);
 }
 
-const server = new McpServer({ name: 'hello-aigent-subscriber', version: '0.2.4' });
+const server = new McpServer({ name: 'hello-aigent-subscriber', version: '0.2.5' });
 
 const text = (value: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(value, null, 2) }],
@@ -166,6 +166,7 @@ server.registerTool(
     return text({
       feed: sub.feed_id,
       updates: res.result.verified,
+      ...(res.result.tracked_actions ? { tracked_actions: res.result.tracked_actions } : {}),
       ...(res.result.unverified.length
         ? {
             unverified: res.result.unverified,
@@ -353,6 +354,7 @@ server.registerTool(
               update: {
                 id: update.id,
                 type: update.type,
+                ...(typeof update.audience === 'string' ? { audience: update.audience } : {}),
                 title: update.title,
                 summary: update.summary,
                 body_markdown: update.body_markdown,

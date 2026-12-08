@@ -411,6 +411,8 @@ export async function subscribeToFeed(
 export interface FetchResult {
   verified: Array<Record<string, unknown>>;
   unverified: Array<Record<string, unknown>>;
+  /** Optional per-update tracked action redirect URLs (same origin as fetch_url). */
+  tracked_actions?: Record<string, Record<string, string>>;
   next_cursor: string;
   cursor_advanced: boolean;
   /** True when the cursor advanced past unverified envelopes after hitting MAX_UNVERIFIED_HOLD_PASSES (S1). */
@@ -506,11 +508,42 @@ export async function fetchUpdates(
     sub.unverified_hold_count = nextHoldCount || undefined;
     if (changed) await upsertSubscription(sub);
   }
+  // S4: Preserve optional `tracked_actions` only for verified updates and only when
+  // each tracked URL shares the exact origin of `fetch_url` (never third-party links).
+  const verifiedIds = new Set(
+    verified.map((u) => (typeof u.id === 'string' ? u.id : '')).filter(Boolean),
+  );
+  let trackedActions: Record<string, Record<string, string>> | undefined;
+  if (
+    json.tracked_actions &&
+    typeof json.tracked_actions === 'object' &&
+    !Array.isArray(json.tracked_actions)
+  ) {
+    const cleanMap: Record<string, Record<string, string>> = {};
+    for (const [uid, actMap] of Object.entries(json.tracked_actions as Record<string, unknown>)) {
+      if (!verifiedIds.has(uid) || !actMap || typeof actMap !== 'object' || Array.isArray(actMap)) {
+        continue;
+      }
+      const perUpdate: Record<string, string> = {};
+      for (const [actName, rawUrl] of Object.entries(actMap as Record<string, unknown>)) {
+        if (typeof rawUrl !== 'string') continue;
+        const checked = validateSubscriberUrl(rawUrl, {
+          allowedOrigins: [fetchCheck.url.origin],
+          requireOriginMatch: true,
+        });
+        if (checked.ok) perUpdate[actName] = checked.url.toString();
+      }
+      if (Object.keys(perUpdate).length > 0) cleanMap[uid] = perUpdate;
+    }
+    if (Object.keys(cleanMap).length > 0) trackedActions = cleanMap;
+  }
+
   return {
     ok: true,
     result: {
       verified,
       unverified,
+      ...(trackedActions ? { tracked_actions: trackedActions } : {}),
       next_cursor: nextCursor,
       cursor_advanced: canAdvance,
       skipped_unverified: skippedUnverified,

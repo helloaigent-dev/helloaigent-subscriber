@@ -81,6 +81,8 @@ export interface DigestEntry {
   surfaced_at: string | null;
   /** The verified envelope (kind 'update'). */
   update?: Record<string, unknown>;
+  /** Optional same-origin tracked action URLs returned by POST /v0/fetch, keyed by action name. */
+  tracked_actions?: Record<string, string>;
   /** Watch bookkeeping lines, e.g. a decay prune (kind 'system'). */
   note?: string;
 }
